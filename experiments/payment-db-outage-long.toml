@@ -1,0 +1,32 @@
+name = "payment-db-outage-long"
+title = "Payment database unreachable for 7 minutes"
+hypothesis = """
+The service documentation says retries ride out an interruption of about half a minute, and that
+a longer one sends events to a dead-letter topic for a person to replay. The claim to test is the
+stronger, more useful one: even a seven minute outage needs no manual action, because every order
+settles by itself once the database is back.
+"""
+rate = 20
+duration = 450
+fault_start = 10
+fault_end = 440
+expect = { max_recovery = 120 }
+settle_timeout = 240
+
+finding = """
+Better than documented. Nothing was dead-lettered even after 7 minutes: payment-service kept the
+backlog in Kafka (up to 8603 orders waiting) and settled all of it 59 s after the load stopped,
+once the database returned. I did not find out why the retry budget (five attempts) was never
+exhausted, so the dead-letter limit in the service docs is untested here; an earlier 240 s run
+behaved the same.
+"""
+
+[[steps]]
+at = 10
+do = "disable"
+proxy = "payment-db"
+
+[[steps]]
+at = 440
+do = "enable"
+proxy = "payment-db"

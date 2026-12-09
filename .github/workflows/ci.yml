@@ -1,0 +1,46 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e . pytest ruff
+      - run: ruff check .
+      - run: pytest -q
+      - name: The published report must be built from the recorded results
+        run: |
+          chaoslab report
+          git diff --exit-code docs/
+
+  # Starts the whole stack and runs two experiments for real. The full set takes about 40 minutes
+  # and is run by hand (see README), so CI only proves that the lab itself works.
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: chaoslab up
+      - run: chaoslab run baseline kafka-outage --strict
+      - if: always()
+        run: docker compose logs --no-color --tail 80 > out/compose.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-results
+          path: |
+            results/
+            docs/index.html
+            out/compose.log

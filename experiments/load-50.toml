@@ -1,0 +1,12 @@
+name = "load-50"
+title = "50 orders per second, no fault"
+hypothesis = """
+On a laptop, 50 orders per second for 40 seconds is accepted without errors and settles within
+a few seconds after the load stops.
+"""
+rate = 50
+duration = 40
+expect = { max_recovery = 30 }
+finding = """
+No errors; the consumers kept up with at most 37 orders waiting.
+"""

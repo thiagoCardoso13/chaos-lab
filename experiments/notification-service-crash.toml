@@ -1,0 +1,25 @@
+name = "notification-service-crash"
+title = "notification-service killed for 25 seconds"
+hypothesis = """
+Notifications are a side branch: orders settle on time while notification-service is down, and
+the missing e-mails are sent when it returns, one per order.
+"""
+rate = 20
+duration = 60
+fault_start = 15
+fault_end = 40
+expect = { max_recovery = 90 }
+
+finding = """
+Orders were not affected at all (the backlog never exceeded the baseline's), and all 1201 notifications were sent after the restart.
+"""
+
+[[steps]]
+at = 15
+do = "kill"
+target = "notification-service"
+
+[[steps]]
+at = 40
+do = "start"
+target = "notification-service"

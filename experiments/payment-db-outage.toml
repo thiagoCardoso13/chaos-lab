@@ -1,0 +1,26 @@
+name = "payment-db-outage"
+title = "Payment database unreachable for 15 seconds"
+hypothesis = """
+An interruption shorter than the consumer retry budget (1+2+4+8+16 s) is absorbed: the payment
+consumer retries until the database is back, so nothing is dead-lettered and orders settle on
+their own.
+"""
+rate = 20
+duration = 60
+fault_start = 15
+fault_end = 30
+expect = { max_recovery = 90 }
+
+finding = """
+The consumer rode out the outage by retrying. About 290 orders waited meanwhile and the backlog cleared within a second of the load ending.
+"""
+
+[[steps]]
+at = 15
+do = "disable"
+proxy = "payment-db"
+
+[[steps]]
+at = 30
+do = "enable"
+proxy = "payment-db"

@@ -1,0 +1,27 @@
+name = "slow-order-db"
+title = "200 ms of latency to the order database"
+hypothesis = """
+A slow database should make requests slower, not fail them: the API is expected to keep accepting
+at least 95% of orders at 20 orders per second.
+"""
+rate = 20
+duration = 60
+fault_start = 10
+fault_end = 50
+expect = { min_accept_rate = 0.95, max_recovery = 90 }
+settle_timeout = 120
+
+finding = """
+This is the one hypothesis that did not hold. With 200 ms of latency to the database, p95 for accepted orders rose from 7 ms to 9.6 s and only 233 of 478 requests in the window succeeded. The API has no backpressure: requests queue for a database connection until the client gives up. A shorter connection timeout or a bounded queue would fail fast instead.
+"""
+
+[[steps]]
+at = 10
+do = "toxic"
+proxy = "order-db"
+type = "latency"
+attributes = { latency = 200 }
+
+[[steps]]
+at = 50
+do = "heal"

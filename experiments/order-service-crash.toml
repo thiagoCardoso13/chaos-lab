@@ -1,0 +1,26 @@
+name = "order-service-crash"
+title = "order-service killed (SIGKILL) under load"
+hypothesis = """
+A hard crash can happen between sending an event to Kafka and marking it as sent, so the event is
+sent again after the restart. Consumers are idempotent: no order is lost and none is charged or
+notified twice. Requests fail while the JVM restarts.
+"""
+rate = 20
+duration = 70
+fault_start = 15
+fault_end = 30
+expect = { min_accept_rate = 0.5, max_recovery = 90 }
+
+finding = """
+1314 order events were published for 1310 orders: four events were sent twice because of the crash, and the consumers absorbed them (one payment per order). 90 of 1400 requests failed while the JVM restarted.
+"""
+
+[[steps]]
+at = 15
+do = "kill"
+target = "order-service"
+
+[[steps]]
+at = 17
+do = "start"
+target = "order-service"

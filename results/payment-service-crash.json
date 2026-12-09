@@ -1,0 +1,494 @@
+{
+ "experiment": {
+  "name": "payment-service-crash",
+  "title": "payment-service killed and restarted",
+  "hypothesis": "Orders keep being accepted while payment-service is dead; their events wait in Kafka and are\ncharged once the service is back, with no dead letters.",
+  "rate": 20,
+  "duration": 60,
+  "fault_start": 15,
+  "fault_end": 35,
+  "settle_timeout": 150,
+  "expect": {
+   "min_accept_rate": 0.99,
+   "max_stuck": 0,
+   "max_dead_letters": 0,
+   "max_recovery": 90
+  },
+  "steps": [
+   {
+    "at": 15.0,
+    "do": "kill",
+    "target": "payment-service"
+   },
+   {
+    "at": 35.0,
+    "do": "start",
+    "target": "payment-service"
+   }
+  ],
+  "notes": "",
+  "finding": ""
+ },
+ "run_id": "payment-service-crash-1209084854",
+ "finished_at": "2026-12-09T08:50:13+00:00",
+ "verdict": "held",
+ "checks": [
+  {
+   "id": "no_lost_orders",
+   "label": "No accepted order was lost",
+   "ok": true,
+   "detail": "1201 accepted with 201, 1201 stored"
+  },
+  {
+   "id": "availability",
+   "label": "At least 99% of requests accepted",
+   "ok": true,
+   "detail": "100.0% accepted (1201 of 1201)"
+  },
+  {
+   "id": "settled",
+   "label": "Every order reached an outcome",
+   "ok": true,
+   "detail": "0 still PENDING, 0 events unsent after 9 s of waiting"
+  },
+  {
+   "id": "correct_outcome",
+   "label": "Outcome matches the amount (over 1000 EUR is cancelled)",
+   "ok": true,
+   "detail": "0 orders with the wrong outcome"
+  },
+  {
+   "id": "payment_per_order",
+   "label": "Exactly one payment per order",
+   "ok": true,
+   "detail": "0 orders without a payment record"
+  },
+  {
+   "id": "notification_per_order",
+   "label": "Exactly one notification per order",
+   "ok": true,
+   "detail": "0 orders without a notification"
+  },
+  {
+   "id": "dead_letters",
+   "label": "At most 0 dead letters",
+   "ok": true,
+   "detail": "0 records reached a dead-letter topic"
+  },
+  {
+   "id": "recovery",
+   "label": "Settled within 90 s after the load stopped",
+   "ok": true,
+   "detail": "9 s"
+  }
+ ],
+ "data": {
+  "requests": {
+   "total": 1201,
+   "accepted": 1201,
+   "client_errors": 0,
+   "server_errors": 0,
+   "no_answer": 0
+  },
+  "windows": {
+   "before": {
+    "total": 296,
+    "accepted": 296,
+    "client_errors": 0,
+    "server_errors": 0,
+    "no_answer": 0,
+    "p50_ms": 2.604083,
+    "p95_ms": 4.300667
+   },
+   "during": {
+    "total": 400,
+    "accepted": 400,
+    "client_errors": 0,
+    "server_errors": 0,
+    "no_answer": 0,
+    "p50_ms": 3.070208,
+    "p95_ms": 4.347459
+   },
+   "after": {
+    "total": 505,
+    "accepted": 505,
+    "client_errors": 0,
+    "server_errors": 0,
+    "no_answer": 0,
+    "p50_ms": 2.962875,
+    "p95_ms": 4.205875
+   }
+  },
+  "db": {
+   "orders_total": 1201,
+   "orders_pending": 0,
+   "confirmed": 1080,
+   "cancelled": 121,
+   "wrong_outcome": 0,
+   "payments": 1201,
+   "notifications": 1201,
+   "orders_without_payment": 0,
+   "orders_without_notification": 0,
+   "outbox_unsent": 0
+  },
+  "dead_letters": 0,
+  "events_published": 1201,
+  "recovery_seconds": 9.1,
+  "settled": true,
+  "settle_wait_seconds": 9.1
+ },
+ "steps": [
+  {
+   "at": 15.0,
+   "do": "kill",
+   "ok": true,
+   "outcome": "kill payment-service"
+  },
+  {
+   "at": 35.0,
+   "do": "start",
+   "ok": true,
+   "outcome": "start payment-service"
+  }
+ ],
+ "timeline": [
+  {
+   "t": 0,
+   "accepted_per_s": 19.2,
+   "failed_per_s": 0.0,
+   "p95_ms": 4.163041
+  },
+  {
+   "t": 5,
+   "accepted_per_s": 20.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 5.304917
+  },
+  {
+   "t": 10,
+   "accepted_per_s": 20.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 4.226625
+  },
+  {
+   "t": 15,
+   "accepted_per_s": 20.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 4.151042
+  },
+  {
+   "t": 20,
+   "accepted_per_s": 20.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 4.26275
+  },
+  {
+   "t": 25,
+   "accepted_per_s": 20.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 4.47525
+  },
+  {
+   "t": 30,
+   "accepted_per_s": 20.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 4.362125
+  },
+  {
+   "t": 35,
+   "accepted_per_s": 20.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 4.037416
+  },
+  {
+   "t": 40,
+   "accepted_per_s": 20.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 4.3465
+  },
+  {
+   "t": 45,
+   "accepted_per_s": 20.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 4.095291
+  },
+  {
+   "t": 50,
+   "accepted_per_s": 20.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 3.987583
+  },
+  {
+   "t": 55,
+   "accepted_per_s": 20.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 4.181917
+  },
+  {
+   "t": 60,
+   "accepted_per_s": 1.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 15.933292
+  }
+ ],
+ "samples": [
+  {
+   "t": 0.1,
+   "pending": 6,
+   "total": 26,
+   "unsent": 6
+  },
+  {
+   "t": 1.7,
+   "pending": 3,
+   "total": 58,
+   "unsent": 3
+  },
+  {
+   "t": 3.3,
+   "pending": 7,
+   "total": 90,
+   "unsent": 12
+  },
+  {
+   "t": 4.9,
+   "pending": 11,
+   "total": 123,
+   "unsent": 11
+  },
+  {
+   "t": 6.6,
+   "pending": 9,
+   "total": 156,
+   "unsent": 9
+  },
+  {
+   "t": 8.2,
+   "pending": 6,
+   "total": 188,
+   "unsent": 6
+  },
+  {
+   "t": 9.8,
+   "pending": 4,
+   "total": 221,
+   "unsent": 4
+  },
+  {
+   "t": 11.4,
+   "pending": 4,
+   "total": 253,
+   "unsent": 2
+  },
+  {
+   "t": 13.1,
+   "pending": 12,
+   "total": 286,
+   "unsent": 12
+  },
+  {
+   "t": 14.7,
+   "pending": 9,
+   "total": 318,
+   "unsent": 9
+  },
+  {
+   "t": 16.3,
+   "pending": 31,
+   "total": 351,
+   "unsent": 7
+  },
+  {
+   "t": 17.9,
+   "pending": 63,
+   "total": 383,
+   "unsent": 4
+  },
+  {
+   "t": 19.6,
+   "pending": 96,
+   "total": 416,
+   "unsent": 13
+  },
+  {
+   "t": 21.2,
+   "pending": 129,
+   "total": 449,
+   "unsent": 11
+  },
+  {
+   "t": 22.8,
+   "pending": 161,
+   "total": 481,
+   "unsent": 8
+  },
+  {
+   "t": 24.4,
+   "pending": 193,
+   "total": 513,
+   "unsent": 5
+  },
+  {
+   "t": 26.1,
+   "pending": 226,
+   "total": 546,
+   "unsent": 2
+  },
+  {
+   "t": 27.7,
+   "pending": 258,
+   "total": 578,
+   "unsent": 10
+  },
+  {
+   "t": 29.3,
+   "pending": 291,
+   "total": 611,
+   "unsent": 7
+  },
+  {
+   "t": 31.0,
+   "pending": 323,
+   "total": 643,
+   "unsent": 4
+  },
+  {
+   "t": 32.6,
+   "pending": 356,
+   "total": 676,
+   "unsent": 13
+  },
+  {
+   "t": 34.2,
+   "pending": 388,
+   "total": 708,
+   "unsent": 10
+  },
+  {
+   "t": 35.8,
+   "pending": 420,
+   "total": 740,
+   "unsent": 7
+  },
+  {
+   "t": 37.4,
+   "pending": 453,
+   "total": 773,
+   "unsent": 6
+  },
+  {
+   "t": 39.1,
+   "pending": 486,
+   "total": 806,
+   "unsent": 3
+  },
+  {
+   "t": 40.7,
+   "pending": 518,
+   "total": 838,
+   "unsent": 12
+  },
+  {
+   "t": 42.3,
+   "pending": 551,
+   "total": 871,
+   "unsent": 10
+  },
+  {
+   "t": 44.0,
+   "pending": 584,
+   "total": 904,
+   "unsent": 8
+  },
+  {
+   "t": 45.6,
+   "pending": 616,
+   "total": 936,
+   "unsent": 5
+  },
+  {
+   "t": 47.2,
+   "pending": 649,
+   "total": 969,
+   "unsent": 3
+  },
+  {
+   "t": 48.8,
+   "pending": 681,
+   "total": 1001,
+   "unsent": 11
+  },
+  {
+   "t": 50.5,
+   "pending": 713,
+   "total": 1033,
+   "unsent": 8
+  },
+  {
+   "t": 52.1,
+   "pending": 746,
+   "total": 1066,
+   "unsent": 6
+  },
+  {
+   "t": 53.7,
+   "pending": 779,
+   "total": 1099,
+   "unsent": 3
+  },
+  {
+   "t": 55.3,
+   "pending": 810,
+   "total": 1130,
+   "unsent": 10
+  },
+  {
+   "t": 56.9,
+   "pending": 843,
+   "total": 1163,
+   "unsent": 9
+  },
+  {
+   "t": 58.6,
+   "pending": 875,
+   "total": 1195,
+   "unsent": 5
+  },
+  {
+   "t": 60.1,
+   "pending": 861,
+   "total": 1201,
+   "unsent": 0
+  },
+  {
+   "t": 61.8,
+   "pending": 664,
+   "total": 1201,
+   "unsent": 0
+  },
+  {
+   "t": 63.4,
+   "pending": 467,
+   "total": 1201,
+   "unsent": 0
+  },
+  {
+   "t": 65.0,
+   "pending": 258,
+   "total": 1201,
+   "unsent": 0
+  },
+  {
+   "t": 66.6,
+   "pending": 41,
+   "total": 1201,
+   "unsent": 0
+  },
+  {
+   "t": 68.2,
+   "pending": 0,
+   "total": 1201,
+   "unsent": 0
+  }
+ ]
+}

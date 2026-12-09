@@ -1,0 +1,41 @@
+name = "kafka-latency"
+title = "1.5 s of network latency to Kafka for every service"
+hypothesis = """
+Slow Kafka calls delay payments and notifications but must not make the order API slower or lose
+anything: the API only talks to its own database, and the outbox relay sends events in the
+background.
+"""
+rate = 20
+duration = 60
+fault_start = 10
+fault_end = 50
+expect = { max_recovery = 90 }
+
+finding = """
+The API did not notice: p95 stayed at 6 ms while payments fell behind (768 orders waiting at the peak). Eight seconds after the load stopped everything had settled.
+"""
+
+[[steps]]
+at = 10
+do = "toxic"
+proxy = "order-kafka"
+type = "latency"
+attributes = { latency = 1500, jitter = 500 }
+
+[[steps]]
+at = 10
+do = "toxic"
+proxy = "payment-kafka"
+type = "latency"
+attributes = { latency = 1500, jitter = 500 }
+
+[[steps]]
+at = 10
+do = "toxic"
+proxy = "notification-kafka"
+type = "latency"
+attributes = { latency = 1500, jitter = 500 }
+
+[[steps]]
+at = 50
+do = "heal"

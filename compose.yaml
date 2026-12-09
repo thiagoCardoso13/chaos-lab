@@ -1,0 +1,157 @@
+# The Kafka order services with Toxiproxy between every service and its dependencies.
+# Services reach Kafka and PostgreSQL only through the proxy, so a fault can hit one service
+# without touching the others. The experiment runner talks to the databases and to Kafka directly.
+# Ports are published on the loopback interface only. Passwords are local defaults.
+name: chaos-lab
+
+x-service-src: &service-src
+  # Pinned commit of the application repository: every experiment runs against the same code.
+  # Set ORDERS_SRC to a local checkout (../kafka-order-services) to test a change before pinning it.
+  context: ${ORDERS_SRC:-https://github.com/thiagoCardoso13/kafka-order-services.git#0ebab379c54503fc7bf70f696f2ae228086fca76}
+
+services:
+  kafka:
+    image: apache/kafka:4.4.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_PROCESS_ROLES: broker,controller
+      # PLAINTEXT is for the runner and the broker itself. One extra listener per service,
+      # advertised as a Toxiproxy address, so each service's Kafka traffic crosses its own proxy.
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,ORDER://:19092,PAYMENT://:19093,NOTIFICATION://:19094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,ORDER://toxiproxy:19092,PAYMENT://toxiproxy:19093,NOTIFICATION://toxiproxy:19094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,ORDER:PLAINTEXT,PAYMENT:PLAINTEXT,NOTIFICATION:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 10s
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: orders
+      POSTGRES_USER: orders
+      POSTGRES_PASSWORD: orders-local
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "orders", "-d", "orders"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  payment-postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: payments
+      POSTGRES_USER: payments
+      POSTGRES_PASSWORD: payments-local
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "payments", "-d", "payments"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  notification-postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: notifications
+      POSTGRES_USER: notifications
+      POSTGRES_PASSWORD: notifications-local
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "notifications", "-d", "notifications"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Faults are added and removed through its HTTP API (see src/chaoslab/toxiproxy.py).
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.13.0
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes:
+      - ./config/toxiproxy.json:/config/toxiproxy.json:ro
+    ports:
+      - "127.0.0.1:8474:8474"
+
+  order-service:
+    build:
+      <<: *service-src
+      args:
+        SERVICE: order-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://toxiproxy:15432/orders
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: toxiproxy:19092
+      DB_PASSWORD: orders-local
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      kafka: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+      toxiproxy: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  payment-service:
+    build:
+      <<: *service-src
+      args:
+        SERVICE: payment-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://toxiproxy:15433/payments
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: toxiproxy:19093
+      DB_PASSWORD: payments-local
+    ports:
+      - "127.0.0.1:8082:8082"
+    depends_on:
+      kafka: {condition: service_healthy}
+      payment-postgres: {condition: service_healthy}
+      toxiproxy: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8082/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  notification-service:
+    build:
+      <<: *service-src
+      args:
+        SERVICE: notification-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://toxiproxy:15434/notifications
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: toxiproxy:19094
+      DB_PASSWORD: notifications-local
+    ports:
+      - "127.0.0.1:8083:8083"
+    depends_on:
+      kafka: {condition: service_healthy}
+      notification-postgres: {condition: service_healthy}
+      toxiproxy: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8083/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  # Started by the runner for each experiment, never by `up`.
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: ["tools"]
+    entrypoint: ["k6"]
+    environment:
+      BASE_URL: http://order-service:8081
+    volumes:
+      - ./load:/load:ro
+      - ./out:/out

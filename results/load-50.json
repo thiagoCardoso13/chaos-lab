@@ -1,0 +1,326 @@
+{
+ "experiment": {
+  "name": "load-50",
+  "title": "50 orders per second, no fault",
+  "hypothesis": "On a laptop, 50 orders per second for 40 seconds is accepted without errors and settles within\na few seconds after the load stops.",
+  "rate": 50,
+  "duration": 40,
+  "fault_start": null,
+  "fault_end": null,
+  "settle_timeout": 150,
+  "expect": {
+   "min_accept_rate": 0.99,
+   "max_stuck": 0,
+   "max_dead_letters": 0,
+   "max_recovery": 30
+  },
+  "steps": [],
+  "notes": "",
+  "finding": ""
+ },
+ "run_id": "load-50-1209083748",
+ "finished_at": "2026-12-09T08:38:40+00:00",
+ "verdict": "held",
+ "checks": [
+  {
+   "id": "no_lost_orders",
+   "label": "No accepted order was lost",
+   "ok": true,
+   "detail": "2001 accepted with 201, 2001 stored"
+  },
+  {
+   "id": "availability",
+   "label": "At least 99% of requests accepted",
+   "ok": true,
+   "detail": "100.0% accepted (2001 of 2001)"
+  },
+  {
+   "id": "settled",
+   "label": "Every order reached an outcome",
+   "ok": true,
+   "detail": "0 still PENDING, 0 events unsent after 2 s of waiting"
+  },
+  {
+   "id": "correct_outcome",
+   "label": "Outcome matches the amount (over 1000 EUR is cancelled)",
+   "ok": true,
+   "detail": "0 orders with the wrong outcome"
+  },
+  {
+   "id": "payment_per_order",
+   "label": "Exactly one payment per order",
+   "ok": true,
+   "detail": "0 orders without a payment record"
+  },
+  {
+   "id": "notification_per_order",
+   "label": "Exactly one notification per order",
+   "ok": true,
+   "detail": "0 orders without a notification"
+  },
+  {
+   "id": "dead_letters",
+   "label": "At most 0 dead letters",
+   "ok": true,
+   "detail": "0 records reached a dead-letter topic"
+  },
+  {
+   "id": "recovery",
+   "label": "Settled within 30 s after the load stopped",
+   "ok": true,
+   "detail": "2 s"
+  }
+ ],
+ "data": {
+  "requests": {
+   "total": 2001,
+   "accepted": 2001,
+   "client_errors": 0,
+   "server_errors": 0,
+   "no_answer": 0
+  },
+  "windows": {
+   "all": {
+    "total": 2001,
+    "accepted": 2001,
+    "client_errors": 0,
+    "server_errors": 0,
+    "no_answer": 0,
+    "p50_ms": 1.88325,
+    "p95_ms": 3.678375
+   }
+  },
+  "db": {
+   "orders_total": 2001,
+   "orders_pending": 0,
+   "confirmed": 1800,
+   "cancelled": 201,
+   "wrong_outcome": 0,
+   "payments": 2001,
+   "notifications": 2001,
+   "orders_without_payment": 0,
+   "orders_without_notification": 0,
+   "outbox_unsent": 0
+  },
+  "dead_letters": 0,
+  "events_published": 2001,
+  "recovery_seconds": 2.0,
+  "settled": true,
+  "settle_wait_seconds": 2.0
+ },
+ "steps": [],
+ "timeline": [
+  {
+   "t": 0,
+   "accepted_per_s": 40.6,
+   "failed_per_s": 0.0,
+   "p95_ms": 4.031625
+  },
+  {
+   "t": 5,
+   "accepted_per_s": 50.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 3.68125
+  },
+  {
+   "t": 10,
+   "accepted_per_s": 50.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 3.469334
+  },
+  {
+   "t": 15,
+   "accepted_per_s": 50.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 3.678375
+  },
+  {
+   "t": 20,
+   "accepted_per_s": 50.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 3.632834
+  },
+  {
+   "t": 25,
+   "accepted_per_s": 50.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 3.690458
+  },
+  {
+   "t": 30,
+   "accepted_per_s": 50.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 3.553416
+  },
+  {
+   "t": 35,
+   "accepted_per_s": 50.0,
+   "failed_per_s": 0.0,
+   "p95_ms": 3.752667
+  },
+  {
+   "t": 40,
+   "accepted_per_s": 9.6,
+   "failed_per_s": 0.0,
+   "p95_ms": 3.686708
+  }
+ ],
+ "samples": [
+  {
+   "t": 0.2,
+   "pending": 27,
+   "total": 68,
+   "unsent": 27
+  },
+  {
+   "t": 1.8,
+   "pending": 33,
+   "total": 150,
+   "unsent": 39
+  },
+  {
+   "t": 3.4,
+   "pending": 21,
+   "total": 231,
+   "unsent": 48
+  },
+  {
+   "t": 5.1,
+   "pending": 19,
+   "total": 312,
+   "unsent": 19
+  },
+  {
+   "t": 6.7,
+   "pending": 28,
+   "total": 393,
+   "unsent": 28
+  },
+  {
+   "t": 8.3,
+   "pending": 34,
+   "total": 475,
+   "unsent": 38
+  },
+  {
+   "t": 10.0,
+   "pending": 19,
+   "total": 556,
+   "unsent": 47
+  },
+  {
+   "t": 11.6,
+   "pending": 21,
+   "total": 638,
+   "unsent": 21
+  },
+  {
+   "t": 13.2,
+   "pending": 29,
+   "total": 720,
+   "unsent": 29
+  },
+  {
+   "t": 14.8,
+   "pending": 37,
+   "total": 800,
+   "unsent": 37
+  },
+  {
+   "t": 16.5,
+   "pending": 23,
+   "total": 882,
+   "unsent": 46
+  },
+  {
+   "t": 18.1,
+   "pending": 16,
+   "total": 961,
+   "unsent": 16
+  },
+  {
+   "t": 19.7,
+   "pending": 26,
+   "total": 1042,
+   "unsent": 26
+  },
+  {
+   "t": 21.3,
+   "pending": 35,
+   "total": 1124,
+   "unsent": 35
+  },
+  {
+   "t": 22.9,
+   "pending": 27,
+   "total": 1205,
+   "unsent": 43
+  },
+  {
+   "t": 24.5,
+   "pending": 15,
+   "total": 1286,
+   "unsent": 15
+  },
+  {
+   "t": 26.2,
+   "pending": 22,
+   "total": 1366,
+   "unsent": 22
+  },
+  {
+   "t": 27.8,
+   "pending": 29,
+   "total": 1447,
+   "unsent": 29
+  },
+  {
+   "t": 29.4,
+   "pending": 34,
+   "total": 1527,
+   "unsent": 37
+  },
+  {
+   "t": 31.0,
+   "pending": 19,
+   "total": 1608,
+   "unsent": 47
+  },
+  {
+   "t": 32.6,
+   "pending": 19,
+   "total": 1688,
+   "unsent": 19
+  },
+  {
+   "t": 34.2,
+   "pending": 27,
+   "total": 1769,
+   "unsent": 27
+  },
+  {
+   "t": 35.9,
+   "pending": 36,
+   "total": 1851,
+   "unsent": 36
+  },
+  {
+   "t": 37.5,
+   "pending": 24,
+   "total": 1933,
+   "unsent": 46
+  },
+  {
+   "t": 39.1,
+   "pending": 5,
+   "total": 2001,
+   "unsent": 5
+  },
+  {
+   "t": 40.7,
+   "pending": 0,
+   "total": 2001,
+   "unsent": 0
+  }
+ ]
+}

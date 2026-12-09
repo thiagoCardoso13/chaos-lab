@@ -1,0 +1,19 @@
+name = "poison-message"
+title = "One unreadable record in orders.placed"
+hypothesis = """
+A record that can never be processed goes to the dead-letter topic at once, and the orders behind
+it are not delayed.
+"""
+rate = 20
+duration = 50
+expect = { max_dead_letters = 1, max_recovery = 30 }
+
+finding = """
+Exactly one record reached the dead-letter topic and no order was delayed: settled 2 s after the load stopped.
+"""
+
+[[steps]]
+at = 20
+do = "poison"
+topic = "orders.placed"
+payload = "this is not json"

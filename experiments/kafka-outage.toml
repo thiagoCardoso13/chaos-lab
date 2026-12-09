@@ -1,0 +1,25 @@
+name = "kafka-outage"
+title = "Kafka broker down for 30 seconds"
+hypothesis = """
+Orders are still accepted while Kafka is down, because the order and its event are saved in one
+database transaction (the outbox). When the broker returns, the waiting events are sent and every
+order reaches an outcome, with nothing dead-lettered.
+"""
+rate = 20
+duration = 60
+fault_start = 15
+fault_end = 45
+
+finding = """
+600 orders were accepted during the 30 s outage and up to 654 events waited in the outbox. Three seconds after the load stopped, every order had an outcome, one payment and one notification.
+"""
+
+[[steps]]
+at = 15
+do = "stop"
+target = "kafka"
+
+[[steps]]
+at = 45
+do = "start"
+target = "kafka"

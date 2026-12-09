@@ -1,0 +1,26 @@
+name = "order-db-outage"
+title = "Order database unreachable for 20 seconds"
+hypothesis = """
+Without its database the order API cannot accept orders, so requests fail during the outage, but
+only then. No order may be half-saved, and payment results that arrive meanwhile are applied once
+the database returns.
+"""
+rate = 20
+duration = 60
+fault_start = 15
+fault_end = 35
+expect = { min_accept_rate = 0.6, max_recovery = 90 }
+
+finding = """
+Only 28 of the 136 requests sent during the outage were accepted, the rest failed fast. Afterwards the 1074 stored orders matched the 1074 events published: no half-saved order.
+"""
+
+[[steps]]
+at = 15
+do = "disable"
+proxy = "order-db"
+
+[[steps]]
+at = 35
+do = "enable"
+proxy = "order-db"

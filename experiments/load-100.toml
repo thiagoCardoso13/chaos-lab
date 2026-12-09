@@ -1,0 +1,13 @@
+name = "load-100"
+title = "100 orders per second, no fault"
+hypothesis = """
+At 100 orders per second for 40 seconds, the API still accepts everything and the consumers
+keep up. This probes where the three JVMs on one laptop start to saturate.
+"""
+rate = 100
+duration = 40
+expect = { max_recovery = 60 }
+settle_timeout = 180
+finding = """
+No errors on the API, but the consumers fell behind: up to 1509 orders waited and it took 26 s after the load stopped to catch up. On this laptop the consumers, not the API, are the first bottleneck.
+"""

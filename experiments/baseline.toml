@@ -1,0 +1,8 @@
+name = "baseline"
+title = "No fault"
+hypothesis = """
+With nothing broken, the system accepts every order, settles all of them within seconds and
+dead-letters nothing. This run is the reference the other experiments are compared with.
+"""
+rate = 20
+duration = 40

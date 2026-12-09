@@ -1,0 +1,8 @@
+[
+  {"name": "order-db", "listen": "[::]:15432", "upstream": "postgres:5432", "enabled": true},
+  {"name": "payment-db", "listen": "[::]:15433", "upstream": "payment-postgres:5432", "enabled": true},
+  {"name": "notification-db", "listen": "[::]:15434", "upstream": "notification-postgres:5432", "enabled": true},
+  {"name": "order-kafka", "listen": "[::]:19092", "upstream": "kafka:19092", "enabled": true},
+  {"name": "payment-kafka", "listen": "[::]:19093", "upstream": "kafka:19093", "enabled": true},
+  {"name": "notification-kafka", "listen": "[::]:19094", "upstream": "kafka:19094", "enabled": true}
+]

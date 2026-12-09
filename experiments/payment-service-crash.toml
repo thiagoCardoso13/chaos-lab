@@ -1,0 +1,25 @@
+name = "payment-service-crash"
+title = "payment-service killed and restarted"
+hypothesis = """
+Orders keep being accepted while payment-service is dead; their events wait in Kafka and are
+charged once the service is back, with no dead letters.
+"""
+rate = 20
+duration = 60
+fault_start = 15
+fault_end = 35
+expect = { max_recovery = 90 }
+
+finding = """
+Up to 875 orders waited while the service was dead; nine seconds after the load stopped all were charged and notified.
+"""
+
+[[steps]]
+at = 15
+do = "kill"
+target = "payment-service"
+
+[[steps]]
+at = 35
+do = "start"
+target = "payment-service"

@@ -1,0 +1,29 @@
+name = "payment-kafka-blackhole"
+title = "payment-service loses Kafka without an error for 40 seconds"
+hypothesis = """
+A network black hole (packets vanish, connections stay open) is harder than a refused connection.
+payment-service is expected to be kicked out of its consumer group and rejoin afterwards. Events
+may be delivered again, but each order must still be charged once and every order must settle.
+"""
+rate = 20
+duration = 70
+fault_start = 10
+fault_end = 50
+expect = { max_recovery = 120 }
+settle_timeout = 180
+
+finding = """
+Silent packet loss was handled as well as a clean outage: up to 785 orders waited, nothing was dead-lettered and nobody was charged twice.
+"""
+
+[[steps]]
+at = 10
+do = "toxic"
+proxy = "payment-kafka"
+type = "timeout"
+stream = "downstream"
+attributes = { timeout = 0 }
+
+[[steps]]
+at = 50
+do = "heal"
