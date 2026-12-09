@@ -15,6 +15,8 @@ BUCKET = 5  # seconds per point on the timeline
 
 def start(run_id: str, rate: int, duration: int) -> tuple[subprocess.Popen, Path]:
     OUT_DIR.mkdir(exist_ok=True)
+    # The k6 container runs as another user (on Linux hosts such as CI) and writes its CSV here.
+    OUT_DIR.chmod(0o777)
     csv_path = OUT_DIR / f"{run_id}.csv"
     csv_path.unlink(missing_ok=True)
     process = subprocess.Popen(
